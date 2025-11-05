@@ -9,6 +9,7 @@ oraz tworzy raport jakości danych (data_quality_report_clean.txt).
 import pandas as pd
 import numpy as np
 import os
+from datetime import datetime
 
 # 📁 Ścieżki do plików źródłowych
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -101,6 +102,143 @@ def clean_country_data():
     return df2
 
 # ========================================
+# 📊 GENEROWANIE RAPORTU JAKOŚCI DANYCH
+# ========================================
+
+def generate_data_quality_report(df_health, df_country):
+    """
+    Tworzy szczegółowy raport jakości danych dla obu zbiorów danych.
+    Zapisuje wynik do pliku data_quality_report_clean.txt.
+    """
+    print("📊 Generowanie raportu jakości danych...")
+    
+    report_lines = []
+    report_lines.append("=" * 80)
+    report_lines.append("RAPORT JAKOŚCI DANYCH")
+    report_lines.append("=" * 80)
+    report_lines.append(f"Data wygenerowania: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    report_lines.append("=" * 80)
+    report_lines.append("")
+    
+    # ========================================
+    # SEKCJA 1: DANE ZDROWOTNE (health_activity_clean.csv)
+    # ========================================
+    report_lines.append("1. DANE ZDROWOTNE (health_activity_clean.csv)")
+    report_lines.append("-" * 80)
+    report_lines.append(f"Liczba wierszy: {len(df_health)}")
+    report_lines.append(f"Liczba kolumn: {len(df_health.columns)}")
+    report_lines.append(f"Kolumny: {', '.join(df_health.columns.tolist())}")
+    report_lines.append("")
+    
+    # Statystyki brakujących danych
+    report_lines.append("Braki danych:")
+    missing_health = df_health.isnull().sum()
+    if missing_health.sum() == 0:
+        report_lines.append("  ✓ Brak braków danych")
+    else:
+        for col, count in missing_health[missing_health > 0].items():
+            pct = (count / len(df_health)) * 100
+            report_lines.append(f"  - {col}: {count} ({pct:.2f}%)")
+    report_lines.append("")
+    
+    # Statystyki duplikatów
+    duplicates_health = df_health.duplicated().sum()
+    report_lines.append(f"Duplikaty: {duplicates_health}")
+    report_lines.append("")
+    
+    # Statystyki opisowe dla kluczowych kolumn numerycznych
+    report_lines.append("Statystyki opisowe (wybrane kolumny):")
+    numeric_cols_health = df_health.select_dtypes(include=[np.number]).columns.tolist()
+    for col in numeric_cols_health[:5]:  # Pierwsze 5 kolumn numerycznych
+        report_lines.append(f"  {col}:")
+        report_lines.append(f"    Min: {df_health[col].min():.2f}")
+        report_lines.append(f"    Max: {df_health[col].max():.2f}")
+        report_lines.append(f"    Średnia: {df_health[col].mean():.2f}")
+        report_lines.append(f"    Mediana: {df_health[col].median():.2f}")
+    report_lines.append("")
+    
+    # ========================================
+    # SEKCJA 2: DANE KRAJOWE (global_health_statistics_clean.csv)
+    # ========================================
+    report_lines.append("2. DANE KRAJOWE (global_health_statistics_clean.csv)")
+    report_lines.append("-" * 80)
+    report_lines.append(f"Liczba wierszy: {len(df_country)}")
+    report_lines.append(f"Liczba kolumn: {len(df_country.columns)}")
+    report_lines.append(f"Kolumny: {', '.join(df_country.columns.tolist())}")
+    report_lines.append(f"Liczba unikalnych krajów: {df_country['Country'].nunique()}")
+    report_lines.append("")
+    
+    # Statystyki brakujących danych
+    report_lines.append("Braki danych:")
+    missing_country = df_country.isnull().sum()
+    if missing_country.sum() == 0:
+        report_lines.append("  ✓ Brak braków danych")
+    else:
+        for col, count in missing_country[missing_country > 0].items():
+            pct = (count / len(df_country)) * 100
+            report_lines.append(f"  - {col}: {count} ({pct:.2f}%)")
+    report_lines.append("")
+    
+    # Statystyki duplikatów
+    duplicates_country = df_country.duplicated(subset=["Country"]).sum()
+    report_lines.append(f"Duplikaty (kraj): {duplicates_country}")
+    report_lines.append("")
+    
+    # Statystyki opisowe dla kluczowych kolumn numerycznych
+    report_lines.append("Statystyki opisowe (wybrane kolumny):")
+    numeric_cols_country = df_country.select_dtypes(include=[np.number]).columns.tolist()
+    for col in numeric_cols_country:
+        if df_country[col].notna().sum() > 0:  # Tylko jeśli są dane
+            report_lines.append(f"  {col}:")
+            report_lines.append(f"    Min: {df_country[col].min():.2f}")
+            report_lines.append(f"    Max: {df_country[col].max():.2f}")
+            report_lines.append(f"    Średnia: {df_country[col].mean():.2f}")
+            report_lines.append(f"    Mediana: {df_country[col].median():.2f}")
+    report_lines.append("")
+    
+    # ========================================
+    # SEKCJA 3: PODSUMOWANIE JAKOŚCI
+    # ========================================
+    report_lines.append("3. PODSUMOWANIE JAKOŚCI DANYCH")
+    report_lines.append("-" * 80)
+    
+    total_missing = missing_health.sum() + missing_country.sum()
+    total_cells = (len(df_health) * len(df_health.columns)) + (len(df_country) * len(df_country.columns))
+    completeness = ((total_cells - total_missing) / total_cells) * 100
+    
+    report_lines.append(f"Kompletność danych: {completeness:.2f}%")
+    report_lines.append(f"Całkowita liczba brakujących wartości: {total_missing}")
+    report_lines.append(f"Całkowita liczba duplikatów: {duplicates_health + duplicates_country}")
+    report_lines.append("")
+    
+    # Ocena jakości
+    if completeness >= 95 and (duplicates_health + duplicates_country) == 0:
+        quality_score = "WYSOKA"
+        report_lines.append(f"✓ Ocena jakości: {quality_score}")
+        report_lines.append("  Dane są kompletne i gotowe do analizy.")
+    elif completeness >= 85:
+        quality_score = "ŚREDNIA"
+        report_lines.append(f"⚠ Ocena jakości: {quality_score}")
+        report_lines.append("  Dane wymagają monitorowania, ale są użyteczne.")
+    else:
+        quality_score = "NISKA"
+        report_lines.append(f"✗ Ocena jakości: {quality_score}")
+        report_lines.append("  Dane wymagają dodatkowego czyszczenia.")
+    
+    report_lines.append("")
+    report_lines.append("=" * 80)
+    report_lines.append("KONIEC RAPORTU")
+    report_lines.append("=" * 80)
+    
+    # Zapisz raport do pliku
+    report_path = os.path.join(CLEAN_DIR, "data_quality_report_clean.txt")
+    with open(report_path, "w", encoding="utf-8") as f:
+        f.write("\n".join(report_lines))
+    
+    print(f"✓ Raport zapisany: {report_path}\n")
+    return report_path
+
+# ========================================
 # 🚀 GŁÓWNE URUCHOMIENIE
 # ========================================
 
@@ -110,6 +248,8 @@ if __name__ == "__main__":
     
     # Czyść dane krajowe i ZAPISZ wynik
     df_country = clean_country_data()
+
+    generate_data_quality_report(df_health, df_country)
 
     # Teraz możesz bezpiecznie wczytać zapisany plik
     print("\nWeryfikacja zapisanych danych:")
