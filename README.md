@@ -1,5 +1,7 @@
 # health-dashboard
 
+production view : https://katarzyna.kirylowicz.com/health-dashboard/
+
 # To start: 
 # python -m venv venv           utwórz środowisko
 # source venv/bin/activate      aktywuj (Mac/Linux)
