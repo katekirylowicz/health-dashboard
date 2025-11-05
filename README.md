@@ -43,7 +43,6 @@ health-dashboard/
 │       ├── global_health_statistics_clean.csv    # dane do wizualizacji po data_cleanining
 │       └── health_activity_clean.csv
 ├── passenger_wsgi.py
-├── public/
 ├── scripts/
 │   └── get_data.py                               # pobieranie danych z kaggle
 ├── README.md
