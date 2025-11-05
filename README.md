@@ -22,7 +22,7 @@ localhost:
 http://127.0.0.1:8050/
 
 
-'''
+```
 dashboard/
 ├── app/
 │   ├── __pycache__/
@@ -50,5 +50,5 @@ dashboard/
 ├── stderr.log
 └── tmp/
     └── restart.txt
-'''
+```
 
