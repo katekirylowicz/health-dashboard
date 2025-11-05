@@ -2,7 +2,7 @@ import pandas as pd
 import os
 import json
 import tempfile
-import shutil
+
 from kaggle.api.kaggle_api_extended import KaggleApi
 
 # API Kaggle

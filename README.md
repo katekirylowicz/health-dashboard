@@ -23,7 +23,7 @@ http://127.0.0.1:8050/
 
 
 ```
-dashboard/
+health-dashboard/
 ├── app/
 │   ├── __pycache__/
 │   ├── __init__.py

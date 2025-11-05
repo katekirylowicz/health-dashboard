@@ -51,7 +51,7 @@ def clean_health_data():
     return df
 
 # ========================================
-# 🌍 CZYSZCZENIE DANYCH KRAJOWYCH (lifestyle.csv)
+# 🌍 CZYSZCZENIE DANYCH KRAJOWYCH (Global Health Statistics.csv)
 # ========================================
 
 def clean_country_data():
